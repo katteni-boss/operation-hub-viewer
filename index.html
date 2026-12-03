@@ -334,7 +334,9 @@
     }
 
     table {
-      width: 100%;
+      width: max-content;
+      min-width: 100%;
+      table-layout: auto;
       border-collapse: collapse;
       font-size: 13px;
       text-align: left;
@@ -354,7 +356,9 @@
       font-weight: 600;
       cursor: pointer;
       user-select: none;
-      white-space: nowrap;
+      white-space: normal;
+      min-width: 90px;
+      max-width: 320px;
       transition: background 0.15s ease;
     }
 
@@ -377,7 +381,10 @@
       border-bottom: 1px solid rgba(43, 82, 120, 0.4);
       color: #e2e8f0;
       vertical-align: top;
-      word-break: break-word;
+      min-width: 120px;
+      max-width: 420px;
+      line-height: 1.5;
+      overflow-wrap: break-word;
     }
 
     tbody tr:nth-child(even) {
@@ -606,6 +613,7 @@
     let currentSortCol = -1;
     let currentSortAsc = true;
     let isCardMode = false;
+    let tableColMinWidths = [];
 
     // Panzoom State
     let scale = 1;
@@ -865,12 +873,25 @@
       document.getElementById('mermaid-container').style.display = 'none';
       document.getElementById('table-container').style.display = 'flex';
 
+      // Compute adaptive column min-widths based on max text length
+      tableColMinWidths = tableData.headers.map((h, idx) => {
+        let maxLen = String(h || '').length;
+        for (const row of tableData.rows) {
+          const cellLen = String(row[idx] !== undefined ? row[idx] : '').length;
+          if (cellLen > maxLen) maxLen = cellLen;
+        }
+        if (maxLen > 40) return '220px';
+        if (maxLen <= 16) return '80px';
+        return '';
+      });
+
       // Build Headers
       const thead = document.getElementById('table-head');
       thead.innerHTML = '';
       const tr = document.createElement('tr');
       tableData.headers.forEach((h, idx) => {
         const th = document.createElement('th');
+        if (tableColMinWidths[idx]) th.style.minWidth = tableColMinWidths[idx];
         th.innerHTML = `${escapeHtml(h)} <span class="sort-icon" id="sort-${idx}">↕</span>`;
         th.onclick = () => sortTable(idx);
         tr.appendChild(th);
@@ -894,6 +915,7 @@
         const tr = document.createElement('tr');
         parsedTableData.headers.forEach((_, cIdx) => {
           const td = document.createElement('td');
+          if (tableColMinWidths[cIdx]) td.style.minWidth = tableColMinWidths[cIdx];
           td.textContent = row[cIdx] !== undefined ? row[cIdx] : '';
           tr.appendChild(td);
         });
